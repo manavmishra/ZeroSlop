@@ -12,6 +12,14 @@ Remove AI writing patterns from your drafts without losing your core message. Ze
 
 It finds AI slop and workslop, guides the edit, and checks that the key details of your message survive. If your AI setup does not support agent skills, [try the browser editor](https://zero-slop.ai/try/) or use our [MCP connector](https://mcp.zero-slop.ai/mcp).
 
+Install it in Claude Code or Codex with one command:
+
+```sh
+npx skills add manavmishra/ZeroSlop --global
+```
+
+Then type `/zero-slop` followed by your draft. In Claude.ai, upload the [skill ZIP](https://github.com/manavmishra/ZeroSlop/releases/latest/download/zero-slop.zip). In ChatGPT and other assistants that accept files, use the [single-file bundle](https://github.com/manavmishra/ZeroSlop/releases/latest/download/zero-slop-single-file.md). More options are in [Quick start](#quick-start).
+
 **Ranked #2 for finding and fixing AI slop.** [Read the review](https://growthmethod.com/ai-writing-skills-avoid-slop/#2-zero-slop).
 
 **Worldwide reach:** Product activity was recorded in 82 countries and territories through November 23, 2026. These counts reflect network activity and may include automation. [Measurement notes](https://zero-slop.ai/press/measurement-notes/).
