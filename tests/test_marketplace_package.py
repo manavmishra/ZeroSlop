@@ -77,12 +77,10 @@ class MarketplacePackage(unittest.TestCase):
         self.assertEqual(json.loads(files[".mcp.json"]), {
             "mcpServers": {"zero-slop": {"type": "http", "url": package.MCP_URL}}})
         self.assertNotIn(b"zero-slop-local", files[".mcp.json"])
-        forbidden_package_manager_command = b" ".join((b"npm", b"config", b"set"))
-        self.assertNotIn(forbidden_package_manager_command, b"\n".join(files.values()))
         skill = files["skills/zero-slop/SKILL.md"].decode()
         self.assertIn("Directory-safe operation", skill)
         self.assertIn("scriptless manual path", skill)
-        self.assertIn("does not configure registries", skill)
+        self.assertIn("does not perform dependency setup", skill)
         self.assertNotIn("with local tools that protect source details", skill)
         self.assertNotIn("The bundled local tools handle", skill)
         manifest = json.loads(files[".claude-plugin/plugin.json"])

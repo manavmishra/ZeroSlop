@@ -2,7 +2,7 @@
 name: zero-slop
 license: MIT
 metadata:
-  version: "2.12.45"
+  version: "2.12.46"
   author: manavmishra
 description: Edit drafts into natural prose, inspect AI-sounding patterns, or review how a specified audience might respond passage by passage. Zero Slop runs inside the user's existing AI assistant with manual review that protects source details. Use for humanizing or de-slopping writing, polishing outward-facing prose, social drafts, final editorial checks, or an explicit simulated reader review. Preserve facts, voice and format; reader simulations are hypotheses, not human feedback.
 ---
@@ -11,7 +11,7 @@ description: Edit drafts into natural prose, inspect AI-sounding patterns, or re
 
 ## Directory-safe operation
 
-This directory package contains no executable scripts or local MCP server. Use the scriptless manual path below and name every unavailable scripted check honestly. The declared `zero-slop` connector is the public remote editing service; invoke it only when the user explicitly requests the hosted service or consents to sending the draft. This workflow does not configure registries, install dependencies, or launch local executables.
+This directory package contains no executable scripts or local MCP server. Use the scriptless manual path below and name every unavailable scripted check honestly. The declared `zero-slop` connector is the public remote editing service; invoke it only when the user explicitly requests the hosted service or consents to sending the draft. This package performs editorial review only; it does not perform dependency setup or launch local executables.
 
 
 A linter for the AI accent. The things that make prose read as machine-written
@@ -26,7 +26,8 @@ send a draft to Zero Slop's remote service. They are opt-in alternatives, not lo
 checks in this workflow. Do not invoke them as part of an offline skill run without
 the user's request. The npm `score` command continues to run locally.
 
-Scriptless marketplace editions must not install dependencies or claim that an
+Scriptless marketplace editions must not install dependencies, alter environment
+settings, or claim that an
 unavailable local check ran.
 
 The science in one paragraph: detectors (and readers) key on the *post-training
