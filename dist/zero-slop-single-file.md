@@ -30,7 +30,7 @@ Source: https://github.com/manavmishra/ZeroSlop   MIT
 name: zero-slop
 license: MIT
 metadata:
-  version: "2.12.44"
+  version: "2.12.45"
   author: manavmishra
 description: Edit drafts into natural prose, inspect AI-sounding patterns, or review how a specified audience might respond passage by passage. Zero Slop runs inside the user's existing AI assistant with local tools that protect source details. Use for humanizing or de-slopping writing, polishing outward-facing prose, social drafts, final editorial checks, or an explicit simulated reader review. Preserve facts, voice and format; reader simulations are hypotheses, not human feedback.
 ---
@@ -50,6 +50,9 @@ The separately invoked npm `zero-slop deslop` command and hosted MCP/REST endpoi
 send a draft to Zero Slop's remote service. They are opt-in alternatives, not local
 checks in this workflow. Do not invoke them as part of an offline skill run without
 the user's request. The npm `score` command continues to run locally.
+
+Scriptless marketplace editions must not install dependencies or claim that an
+unavailable local check ran.
 
 The science in one paragraph: detectors (and readers) key on the *post-training
 register* — text that sits at the most-probable phrasing, with uniform sentence
