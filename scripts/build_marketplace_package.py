@@ -42,7 +42,7 @@ SUPPORT_FILES = (
 MAX_BYTES = 1024 * 1024
 DIRECTORY_SUPPORT_FILES = (
     ".claude-plugin/plugin.json", ".claude-plugin/icon.svg",
-    "README.md", "SECURITY.md", ".mcp.json",
+    "LICENSE", "README.md", "SECURITY.md", ".mcp.json",
 )
 DIRECTORY_ALLOWED_SUFFIXES = frozenset({
     ".md", ".txt", ".json", ".yaml", ".yml", ".png", ".jpg", ".jpeg",
@@ -126,6 +126,17 @@ def payload(root: Path) -> dict[str, bytes]:
                 if Path(relative).suffix not in (".svg", ".png"):
                     raise ValueError(f"unsupported icon format: {relative}")
                 files[relative] = read_source(root, relative)
+            screenshots = section.get("screenshots", [])
+            if not isinstance(screenshots, list):
+                raise ValueError("screenshots must be a list of plugin-relative paths")
+            for value in screenshots:
+                if not isinstance(value, str) or not value.startswith("./"):
+                    raise ValueError(f"screenshot must be a plugin-relative path: {value!r}")
+                relative = safe_path(value[2:]).as_posix()
+                if (not relative.startswith("assets/screenshots/")
+                        or Path(relative).suffix.lower() not in (".png", ".jpg", ".jpeg", ".webp")):
+                    raise ValueError(f"screenshot must come from approved screenshot assets: {relative}")
+                files[relative] = read_source(root, relative)
     for name, transport in ((".mcp.json", "http"), ("mcp.json", "streamable-http")):
         config = json.loads(files[name])
         if config.get("mcpServers") != {"zero-slop": {"type": transport, "url": MCP_URL}}:
@@ -179,11 +190,11 @@ def folder_payload(root: Path, canonical_files: dict[str, bytes] | None = None) 
     text_suffixes = {".md", ".txt", ".json", ".yaml", ".yml", ".svg"}
     files = {
         name: content.replace(b"\r\n", b"\n")
-        if Path(name).suffix.lower() in text_suffixes else content
+        if name == "LICENSE" or Path(name).suffix.lower() in text_suffixes else content
         for name, content in files.items()
     }
     for name, content in files.items():
-        if Path(name).suffix.lower() not in DIRECTORY_ALLOWED_SUFFIXES:
+        if name != "LICENSE" and Path(name).suffix.lower() not in DIRECTORY_ALLOWED_SUFFIXES:
             raise ValueError(f"Anthropic Directory rejects file type: {name}")
         if len(content) > MAX_BYTES:
             raise ValueError(f"oversized Anthropic Directory file: {name}")

@@ -49,6 +49,11 @@ class MarketplacePackage(unittest.TestCase):
                         target = self.root / relative
                         target.parent.mkdir(parents=True, exist_ok=True)
                         shutil.copyfile(ROOT / relative, target)
+                for value in section.get("screenshots", []):
+                    relative = value.removeprefix("./")
+                    target = self.root / relative
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(ROOT / relative, target)
 
     def build(self, **kwargs):
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
@@ -61,9 +66,12 @@ class MarketplacePackage(unittest.TestCase):
                  for p in folder.rglob("*") if p.is_file()}
         self.assertEqual(files, package.folder_payload(self.root))
         self.assertTrue(set(package.DIRECTORY_SUPPORT_FILES) <= set(files))
+        self.assertEqual(files["LICENSE"],
+                         (self.root / "LICENSE").read_bytes().replace(b"\r\n", b"\n"))
         self.assertFalse(any(name.endswith(".py") for name in files))
         self.assertFalse(any("/scripts/" in name for name in files))
-        self.assertTrue(all(Path(name).suffix.lower() in package.DIRECTORY_ALLOWED_SUFFIXES
+        self.assertTrue(all(name == "LICENSE" or
+                            Path(name).suffix.lower() in package.DIRECTORY_ALLOWED_SUFFIXES
                             for name in files))
         self.assertLessEqual(sum(map(len, files.values())), package.DIRECTORY_MAX_BYTES)
         self.assertEqual(json.loads(files[".mcp.json"]), {
@@ -234,6 +242,9 @@ class MarketplacePackage(unittest.TestCase):
             self.assertIn(".codex-plugin/plugin.json", archive.namelist())
             manifest = json.loads(archive.read(".codex-plugin/plugin.json"))
             self.assertEqual(manifest["mcpServers"], "./.mcp.json")
+            self.assertEqual(manifest["interface"]["screenshots"],
+                             ["./assets/screenshots/01-hero.png"])
+            self.assertIn("assets/screenshots/01-hero.png", archive.namelist())
             self.assertEqual(json.loads(archive.read(".mcp.json"))["mcpServers"],
                              {"zero-slop": {"type": "http", "url": package.MCP_URL}})
             for entry in archive.infolist():

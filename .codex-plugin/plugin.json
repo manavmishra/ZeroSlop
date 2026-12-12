@@ -42,7 +42,10 @@
     ],
     "brandColor": "#17624D",
     "composerIcon": "./assets/logo/logo-mark.svg",
-    "logo": "./assets/logo/logo-mark.svg"
+    "logo": "./assets/logo/logo-mark.svg",
+    "screenshots": [
+      "./assets/screenshots/01-hero.png"
+    ]
   },
   "extensions": {
     "com.openai": {
