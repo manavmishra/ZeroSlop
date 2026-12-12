@@ -1,6 +1,6 @@
 {
   "name": "zero-slop",
-  "version": "2.12.44",
+  "version": "2.12.45",
   "description": "Find and fix canned AI writing while preserving the facts, voice, and format.",
   "mcpServers": {
     "zero-slop": {

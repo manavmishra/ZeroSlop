@@ -3,7 +3,7 @@
   "name": "zero-slop",
   "displayName": "Zero Slop",
   "description": "A scriptless editorial skill for removing AI-sounding prose while preserving facts and voice, with an optional hosted MCP editor.",
-  "version": "2.12.44",
+  "version": "2.12.45",
   "author": {
     "name": "Manav Mishra",
     "url": "https://github.com/manavmishra"
