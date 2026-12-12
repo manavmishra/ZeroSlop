@@ -1,10 +1,10 @@
 {
-  "data/learned.json": "326a19ab0f19a9073981de7f78253011c12b8b78f81a8276a335b13a7bd686ea",
-  "data/patterns.json": "a20499d0c135a4d1df60e104f1b3ff7b382ea67f065eda946ac0fb63b08aeed6",
-  "scripts/register.py": "3e1ba55c281a32081910bf0aac506912b521ca8edf06836e47c2e654b732a844",
-  "scripts/rerank.py": "2d4b80556e1ba389dde38fe6e7991610cc3c21a85baa8bf2d70dfdcaff69b7a7",
-  "scripts/safeio.py": "a2e7f2ae689d39bec3482e52a4f3228abfaa2d8b70174baa487c086362c5753b",
-  "scripts/slopscore.py": "90228f6ae29f9c7536504b28e134fda5f6b36a908ab9172b408068fe24999650",
-  "scripts/text_hygiene.py": "317c347e0d7b0c479b3c9d2d250ea1037323cbe20f4631b9d0d91148d9aec746",
-  "version": "2.12.43"
+  "data\\learned.json": "a4ae9ae9311d0d20ddfe2ab185dbcf6ccdc8b7f2177f6b12d1cee6477acc4921",
+  "data\\patterns.json": "a0815910f17553122e53f6f747cf6ee2a08d55622c738d89806ab332ad3c5123",
+  "scripts\\register.py": "c4069b8ad18ebee3d7984e8cb737b5cbf58108c9405ee3a440203041aea742f1",
+  "scripts\\rerank.py": "ad39ca87be5cf2ab06f121cf928b8c2927418e2e926e601f95410e845b4fb486",
+  "scripts\\safeio.py": "e7b27279e02f8dd0e098ed37d65adab7916431c4ba22ce82db82312ead456e9b",
+  "scripts\\slopscore.py": "b10e0937bd46ea534a566af4745bce2717badfd3843ff68e7a577ac1c64466a2",
+  "scripts\\text_hygiene.py": "7b4a87e78b15fe4d3089ecc17fc61c8f14e6e2a8462172673dff0a850367dabc",
+  "version": "2.12.44"
 }
