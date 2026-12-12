@@ -7,7 +7,6 @@ import argparse
 import hashlib
 import json
 import re
-import shutil
 from pathlib import Path
 
 
@@ -25,15 +24,20 @@ SOURCES = {
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+$")
 
 
+def canonical_bytes(path: Path) -> bytes:
+    """Return platform-independent bytes for the text-only scorer bundle."""
+    return path.read_bytes().replace(b"\r\n", b"\n")
+
+
 def digest(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    return hashlib.sha256(canonical_bytes(path)).hexdigest()
 
 
 def expected_manifest(version: str) -> dict[str, str]:
     manifest: dict[str, str] = {}
     manifest["version"] = version
     for source, target in SOURCES.items():
-        manifest[str(source.relative_to(ROOT))] = digest(source)
+        manifest[source.relative_to(ROOT).as_posix()] = digest(source)
     return manifest
 
 
@@ -54,7 +58,7 @@ def check_bundle(manifest: dict[str, str]) -> int:
     if manifest != expected:
         errors.append("manifest hashes do not match the current scorer sources")
     for source, target in SOURCES.items():
-        source_name = str(source.relative_to(ROOT))
+        source_name = source.relative_to(ROOT).as_posix()
         if not target.exists() or digest(target) != manifest.get(source_name):
             errors.append(f"vendored scorer differs: {target.relative_to(ROOT)}")
     if errors:
@@ -82,11 +86,12 @@ def main() -> int:
 
     for source, target in SOURCES.items():
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source, target)
+        target.write_bytes(canonical_bytes(source))
 
     manifest = expected_manifest(args.version)
     manifest_path = DEST / "scorer-manifest.json"
-    manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+    manifest_path.write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n", newline="\n")
     print(f"Synced Zero Slop {manifest['version']} into {DEST.relative_to(ROOT)}")
     return 0
 

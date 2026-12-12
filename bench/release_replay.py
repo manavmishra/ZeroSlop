@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Fresh offline deterministic replay; no timing, model calls, or new labels.
 
-The output is a new measurement of exact working bytes, not an equivalence
-admission or a relabelling of historical LLM-rated research.
+The output is a new measurement of repository-canonical text bytes, not an
+equivalence admission or a relabelling of historical LLM-rated research.
 """
 import argparse
 from datetime import datetime, timezone
@@ -34,7 +34,8 @@ def receipt_path():
 
 
 def sha(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    canonical = Path(path).read_bytes().replace(b"\r\n", b"\n")
+    return hashlib.sha256(canonical).hexdigest()
 
 
 def compute():
@@ -77,7 +78,7 @@ def compute():
                          "bench/discrimination/corpus.json", "bench/quality-corpus/manifest.json",
                          "bench/quality-corpus/labels-rater-a.json",
                          "bench/quality-corpus/labels-rater-b.json"})
-    source_paths.update(str(path.relative_to(ROOT))
+    source_paths.update(path.relative_to(ROOT).as_posix()
                         for path in (ROOT / "data/corpus/must-not-flag").glob("*.txt"))
     if any(exact_code_compatible("2.12.12", release) for release in ("2.12.13", "2.12.14", "2.12.15")):
         raise ValueError("modified current bytes unexpectedly admitted as historical code")
@@ -99,7 +100,7 @@ def compute():
                        "search_caught": sum(projections["current"][name] >= 25 for name in search)},
         "frozen_llm_labels": {"current_surface": panel, "historical_surface": old_panel,
                               "new_judging": False, "field_accuracy": False},
-        "limits": "Deterministic scorer replay on frozen bundled inputs only. Output parity is not code equivalence, new labels, a timing measurement, full workflow validation, or human field accuracy. Historical records remain unchanged.",
+        "limits": "Deterministic scorer replay on frozen bundled inputs and repository-canonical text bytes only. Output parity is not code equivalence, new labels, a timing measurement, full workflow validation, or human field accuracy. Historical records remain unchanged.",
     }
 
 

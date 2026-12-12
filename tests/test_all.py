@@ -3701,9 +3701,10 @@ class CorpusAdmission(unittest.TestCase):
         self.assertEqual(report["scorer"]["version"], version)
         self.assertEqual(report["scorer"]["private_preferences"], "excluded")
         self.assertEqual(report["scorer"]["slopscore_sha256"],
-                         hashlib.sha256(SCORER.read_bytes()).hexdigest())
+                         hashlib.sha256(SCORER.read_bytes().replace(b"\r\n", b"\n")).hexdigest())
         self.assertEqual(report["scorer"]["patterns_sha256"],
-                         hashlib.sha256((DATA / "patterns.json").read_bytes()).hexdigest())
+                         hashlib.sha256((DATA / "patterns.json").read_bytes()
+                                        .replace(b"\r\n", b"\n")).hexdigest())
         registry = json.loads((ROOT / "bench" / "corpus-registry.json").read_text())
         admission = next(row for row in registry["datasets"]
                          if row["id"] == "manav-slop-examples")
