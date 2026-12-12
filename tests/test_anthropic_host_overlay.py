@@ -148,8 +148,11 @@ class AnthropicHostOverlay(unittest.TestCase):
                        "approved plain-text alternative", "without launching custom code",
                        "Never claim that styles"):
             self.assertIn(phrase, skill)
-        self.assertEqual(self.canonical["skills/zero-slop/SKILL.md"].decode() + "\n\n" +
-                         self.canonical["skills/zero-slop/references/detailed-workflow.md"].decode(), source)
+        expected_source = (
+            self.canonical["skills/zero-slop/SKILL.md"].decode() + "\n\n" +
+            self.canonical["skills/zero-slop/references/detailed-workflow.md"].decode()
+        ).replace("\r\n", "\n")
+        self.assertEqual(expected_source, source)
 
     def test_new_document_delegation_fails_closed_in_all_instruction_copies(self):
         for name in ("skills/zero-slop/SKILL.md", "skills/zero-slop/references/detailed-workflow.md",
@@ -200,6 +203,7 @@ class AnthropicHostOverlay(unittest.TestCase):
         self.assertEqual(text.count("not an installed MCP operation"), 2)
         self.assertNotIn(build_plugin.LOCAL_TOOL_PREFIX, text)
 
+    @unittest.skipIf(os.name == "nt", "Windows test runner may not have symlink privilege")
     def test_missing_symlinked_templates_and_adapter_fail_without_writes(self):
         template = self.root / build_plugin.ANTHROPIC_OVERLAY / "routing.json"
         original = template.read_bytes()

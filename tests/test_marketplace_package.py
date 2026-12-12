@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
 import shutil
 import stat
@@ -48,6 +49,11 @@ class MarketplacePackage(unittest.TestCase):
                         target = self.root / relative
                         target.parent.mkdir(parents=True, exist_ok=True)
                         shutil.copyfile(ROOT / relative, target)
+                for value in section.get("screenshots", []):
+                    relative = value.removeprefix("./")
+                    target = self.root / relative
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(ROOT / relative, target)
 
     def build(self, **kwargs):
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
@@ -58,31 +64,35 @@ class MarketplacePackage(unittest.TestCase):
         folder = self.root / package.DEST
         files = {p.relative_to(folder).as_posix(): p.read_bytes()
                  for p in folder.rglob("*") if p.is_file()}
-        expected = {}
-        for item in build_plugin.ITEMS:
-            source = ROOT / item
-            sources = build_plugin.wanted(source) if source.is_dir() else [source]
-            for path in sources:
-                expected[f"skills/zero-slop/{path.relative_to(ROOT).as_posix()}"] = path.read_bytes()
         self.assertEqual(files, package.folder_payload(self.root))
-        for name, content in expected.items():
-            if not name.endswith(".md"):
-                self.assertEqual(files[name], content)
-        expected.update({"skills/zero-slop/scripts/" + name:
-                         (ROOT / "scripts" / name).read_bytes()
-                         for name in build_plugin.MCP_RUNTIME})
-        self.assertEqual({k for k in files if k.startswith("skills/")}, set(expected))
-        allowed = set(package.SUPPORT_FILES)
-        for manifest_name in (".claude-plugin/plugin.json", ".codex-plugin/plugin.json"):
-            manifest = json.loads(files[manifest_name])
-            for section in (manifest, manifest.get("interface", {})):
-                allowed.update(section[key][2:] for key in package.ICON_KEYS
-                               if key in section)
-        self.assertEqual(set(files) - set(expected), allowed)
+        self.assertTrue(set(package.DIRECTORY_SUPPORT_FILES) <= set(files))
+        self.assertEqual(files["LICENSE"],
+                         (self.root / "LICENSE").read_bytes().replace(b"\r\n", b"\n"))
+        self.assertFalse(any(name.endswith(".py") for name in files))
+        self.assertFalse(any("/scripts/" in name for name in files))
+        self.assertTrue(all(name == "LICENSE" or
+                            Path(name).suffix.lower() in package.DIRECTORY_ALLOWED_SUFFIXES
+                            for name in files))
+        self.assertLessEqual(sum(map(len, files.values())), package.DIRECTORY_MAX_BYTES)
+        self.assertEqual(json.loads(files[".mcp.json"]), {
+            "mcpServers": {"zero-slop": {"type": "http", "url": package.MCP_URL}}})
+        self.assertNotIn(b"zero-slop-local", files[".mcp.json"])
+        self.assertNotIn(b"npm config set", b"\n".join(files.values()))
+        skill = files["skills/zero-slop/SKILL.md"].decode()
+        self.assertIn("Directory-safe operation", skill)
+        self.assertIn("scriptless manual path", skill)
+        self.assertNotIn("with local tools that protect source details", skill)
+        self.assertNotIn("The bundled local tools handle", skill)
+        manifest = json.loads(files[".claude-plugin/plugin.json"])
+        self.assertIn("scriptless editorial skill", manifest["description"])
+        self.assertNotIn("local tools", manifest["description"])
+        workflow = files["skills/zero-slop/references/detailed-workflow.md"].decode()
+        self.assertIn("scripted check unavailable in this directory package", workflow)
 
+    @unittest.skipIf(os.name == "nt", "Windows does not preserve POSIX file modes")
     def test_noncanonical_modes_fail_check_and_are_repaired(self):
         self.assertEqual(self.build(), 0)
-        path = self.root / package.DEST / "skills/zero-slop/scripts/slopscore.py"
+        path = self.root / package.DEST / "skills/zero-slop/SKILL.md"
         path.chmod(0o755)
         self.assertEqual(self.build(check=True), 1)
         self.assertEqual(self.build(), 0)
@@ -130,7 +140,7 @@ class MarketplacePackage(unittest.TestCase):
         self.assertFalse((self.root / "tmp").exists())
         self.assertEqual(self.build(make_zip=True), 0)
         self.assertEqual(self.build(check=True, make_zip=True), 0)
-        target = self.root / package.DEST / "LICENSE"
+        target = self.root / package.DEST / "README.md"
         target.write_text("changed")
         self.assertEqual(self.build(check=True), 1)
         self.assertEqual(target.read_text(), "changed")
@@ -165,6 +175,7 @@ class MarketplacePackage(unittest.TestCase):
         self.assertEqual(self.build(check=True), 1)
         self.assertTrue(directory.is_dir())
 
+    @unittest.skipIf(os.name == "nt", "Windows test runner may not have symlink privilege")
     def test_source_and_destination_symlinks_are_refused_without_escaping_writes(self):
         with tempfile.TemporaryDirectory() as outside:
             outside = Path(outside)
@@ -179,9 +190,10 @@ class MarketplacePackage(unittest.TestCase):
             self.assertEqual(list(outside.iterdir()), [sentinel])
             self.assertEqual(sentinel.read_text(), "preserve")
 
+    @unittest.skipIf(os.name == "nt", "Windows test runner may not have symlink privilege")
     def test_generated_file_and_zip_and_state_symlinks_are_refused(self):
         self.assertEqual(self.build(make_zip=True), 0)
-        for relative in (package.DEST / "LICENSE", package.STATE, package.ZIP):
+        for relative in (package.DEST / "README.md", package.STATE, package.ZIP):
             with self.subTest(path=relative):
                 path = self.root / relative
                 original = path.read_bytes()
@@ -230,6 +242,9 @@ class MarketplacePackage(unittest.TestCase):
             self.assertIn(".codex-plugin/plugin.json", archive.namelist())
             manifest = json.loads(archive.read(".codex-plugin/plugin.json"))
             self.assertEqual(manifest["mcpServers"], "./.mcp.json")
+            self.assertEqual(manifest["interface"]["screenshots"],
+                             ["./assets/screenshots/01-hero.png"])
+            self.assertIn("assets/screenshots/01-hero.png", archive.namelist())
             self.assertEqual(json.loads(archive.read(".mcp.json"))["mcpServers"],
                              {"zero-slop": {"type": "http", "url": package.MCP_URL}})
             for entry in archive.infolist():
@@ -239,14 +254,17 @@ class MarketplacePackage(unittest.TestCase):
         (self.root / package.ZIP).write_bytes(b"stale")
         self.assertEqual(self.build(check=True, make_zip=True), 1)
 
-    def test_packaged_scorer_imports_and_resolves_relative_data(self):
-        self.assertEqual(self.build(), 0)
-        scorer = self.root / package.DEST / "skills/zero-slop/scripts/slopscore.py"
-        result = subprocess.run([sys.executable, str(scorer), "--json", "-"],
-                                input="The cache expires after 15 minutes.", text=True,
-                                capture_output=True, cwd=self.root)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("ai_likelihood", json.loads(result.stdout))
+    def test_directory_policy_guards_reject_restricted_types_and_oversize(self):
+        canonical = package.payload(self.root)
+        restricted = dict(canonical)
+        restricted["skills/zero-slop/references/credential_reader.py"] = b"secret = 'no'"
+        with self.assertRaisesRegex(ValueError, "rejects file type"):
+            package.folder_payload(self.root, restricted)
+        oversized = dict(canonical)
+        oversized["skills/zero-slop/references/too-large.md"] = (
+            b"x" * package.DIRECTORY_MAX_BYTES)
+        with self.assertRaisesRegex(ValueError, "limit"):
+            package.folder_payload(self.root, oversized)
 
     def test_claude_listing_fields_and_approved_square_logo(self):
         manifest = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())

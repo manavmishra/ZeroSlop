@@ -5,9 +5,11 @@
     python3 scripts/build_marketplace_package.py --check
     python3 scripts/build_marketplace_package.py --zip
 
-The folder is the Anthropic-specific distribution/plugins/zero-slop; --zip
-creates the separate canonical remote-only tmp/zero-slop-marketplace.zip,
-with .codex-plugin at archive root. This offline
+The folder is the Anthropic Directory-specific distribution/plugins/zero-slop.
+It contains only the remote MCP connector and file types accepted from an
+unverified organization, with no executable scripts and a hard 500 KiB cap.
+--zip creates the separate canonical remote-only
+tmp/zero-slop-marketplace.zip, with .codex-plugin at archive root. This offline
 maintainer tool never changes the root or skills/zero-slop install layouts.
 Local ownership hashes in tmp permit deletion only of unmodified obsolete files
 from a previous build. Unknown files require review, never recursive deletion.
@@ -18,6 +20,7 @@ import argparse
 import hashlib
 import io
 import json
+import os
 import re
 from pathlib import Path, PurePosixPath
 import stat
@@ -37,6 +40,15 @@ SUPPORT_FILES = (
     "LICENSE", "README.md", "SECURITY.md", ".mcp.json", "mcp.json",
 )
 MAX_BYTES = 1024 * 1024
+DIRECTORY_SUPPORT_FILES = (
+    ".claude-plugin/plugin.json", ".claude-plugin/icon.svg",
+    "LICENSE", "README.md", "SECURITY.md", ".mcp.json",
+)
+DIRECTORY_ALLOWED_SUFFIXES = frozenset({
+    ".md", ".txt", ".json", ".yaml", ".yml", ".png", ".jpg", ".jpeg",
+    ".gif", ".webp", ".ico", ".svg",
+})
+DIRECTORY_MAX_BYTES = 500 * 1024
 ICON_KEYS = ("icon", "smallIcon", "largeIcon", "composerIcon", "composerIconDark", "logo", "logoDark")
 
 
@@ -52,7 +64,8 @@ def safe_path(value: str) -> Path:
 
 
 def guarded(root: Path, relative: str | Path) -> Path:
-    path = root / safe_path(str(relative))
+    value = relative.as_posix() if isinstance(relative, Path) else str(relative)
+    path = root / safe_path(value)
     for candidate in (root, *root.parents, *path.parents):
         if candidate.is_symlink():
             raise ValueError(f"refusing symlink: {candidate}")
@@ -113,6 +126,17 @@ def payload(root: Path) -> dict[str, bytes]:
                 if Path(relative).suffix not in (".svg", ".png"):
                     raise ValueError(f"unsupported icon format: {relative}")
                 files[relative] = read_source(root, relative)
+            screenshots = section.get("screenshots", [])
+            if not isinstance(screenshots, list):
+                raise ValueError("screenshots must be a list of plugin-relative paths")
+            for value in screenshots:
+                if not isinstance(value, str) or not value.startswith("./"):
+                    raise ValueError(f"screenshot must be a plugin-relative path: {value!r}")
+                relative = safe_path(value[2:]).as_posix()
+                if (not relative.startswith("assets/screenshots/")
+                        or Path(relative).suffix.lower() not in (".png", ".jpg", ".jpeg", ".webp")):
+                    raise ValueError(f"screenshot must come from approved screenshot assets: {relative}")
+                files[relative] = read_source(root, relative)
     for name, transport in ((".mcp.json", "http"), ("mcp.json", "streamable-http")):
         config = json.loads(files[name])
         if config.get("mcpServers") != {"zero-slop": {"type": transport, "url": MCP_URL}}:
@@ -146,9 +170,39 @@ def digest(content: bytes) -> str:
 
 
 def folder_payload(root: Path, canonical_files: dict[str, bytes] | None = None) -> dict[str, bytes]:
-    """The declared local server belongs only in the Anthropic source folder."""
-    from mcp_local_tools import TOOLS
-    return anthropic_payload(root, payload(root) if canonical_files is None else canonical_files, TOOLS)
+    """Build the restricted, remote-only Anthropic Directory source folder."""
+    files = anthropic_payload(
+        root, payload(root) if canonical_files is None else canonical_files,
+        tools=None, directory_safe=True,
+    )
+    manifest = json.loads(files[".claude-plugin/plugin.json"])
+    manifest["description"] = (
+        "A scriptless editorial skill for removing AI-sounding prose while preserving "
+        "facts and voice, with an optional hosted MCP editor."
+    )
+    files[".claude-plugin/plugin.json"] = (
+        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
+    ).encode("utf-8")
+    files = {
+        name: content for name, content in files.items()
+        if name in DIRECTORY_SUPPORT_FILES or name.startswith("skills/zero-slop/")
+    }
+    text_suffixes = {".md", ".txt", ".json", ".yaml", ".yml", ".svg"}
+    files = {
+        name: content.replace(b"\r\n", b"\n")
+        if name == "LICENSE" or Path(name).suffix.lower() in text_suffixes else content
+        for name, content in files.items()
+    }
+    for name, content in files.items():
+        if name != "LICENSE" and Path(name).suffix.lower() not in DIRECTORY_ALLOWED_SUFFIXES:
+            raise ValueError(f"Anthropic Directory rejects file type: {name}")
+        if len(content) > MAX_BYTES:
+            raise ValueError(f"oversized Anthropic Directory file: {name}")
+    total = sum(map(len, files.values()))
+    if total > DIRECTORY_MAX_BYTES:
+        raise ValueError(
+            f"Anthropic Directory package is {total} bytes; limit is {DIRECTORY_MAX_BYTES}")
+    return dict(sorted(files.items()))
 
 
 def build(root: Path = ROOT, *, check: bool = False, make_zip: bool = False,
@@ -178,7 +232,7 @@ def build(root: Path = ROOT, *, check: bool = False, make_zip: bool = False,
                 if not path.is_file() or path.stat().st_size > MAX_BYTES:
                     raise ValueError(f"non-file or oversized package entry: {path}")
                 actual[path.relative_to(destination).as_posix()] = path.read_bytes()
-                if stat.S_IMODE(path.stat().st_mode) != 0o644:
+                if os.name != "nt" and stat.S_IMODE(path.stat().st_mode) != 0o644:
                     noncanonical_modes.add(path.relative_to(destination).as_posix())
         stale = sorted(set(actual) - set(files))
         expected_dirs = {parent.as_posix() for name in files for parent in safe_path(name).parents

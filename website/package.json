@@ -3,12 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "allowScripts": {
-    "esbuild@0.28.1": true,
+    "esbuild@0.28.2": true,
     "fsevents@2.3.3": true,
-    "workerd@1.20260926.1": true
+    "workerd@1.20261201.1": true,
+    "workerd@1.20261208.1": true
   },
   "engines": {
-    "node": ">=22.13.0"
+    "node": ">=22.19.0"
   },
   "scripts": {
     "dev": "WRANGLER_LOG_PATH=.wrangler/wrangler.log vinext dev",
@@ -21,18 +22,18 @@
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next"
   },
   "dependencies": {
-    "react": "19.2.9",
-    "react-dom": "19.2.9"
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.62.2",
+    "@cloudflare/vite-plugin": "1.72.2",
     "@eslint/js": "9.39.4",
     "@next/eslint-plugin-next": "16.2.6",
     "@types/node": "22.19.19",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
     "@vitejs/plugin-react": "6.0.2",
-    "@vitejs/plugin-rsc": "0.5.34",
+    "@vitejs/plugin-rsc": "0.5.37",
     "eslint": "9.39.4",
     "eslint-plugin-jsx-a11y": "6.10.2",
     "eslint-plugin-react": "7.37.5",
@@ -40,12 +41,12 @@
     "fast-glob": "file:compat/glob",
     "globals": "16.4.0",
     "playwright-core": "1.55.0",
-    "react-server-dom-webpack": "19.2.9",
+    "react-server-dom-webpack": "19.3.1",
     "typescript": "5.9.3",
-    "typescript-eslint": "8.59.3",
-    "vinext": "1.0.0-beta.8",
+    "typescript-eslint": "8.75.0",
+    "vinext": "1.4.8",
     "vite": "8.2.4",
-    "wrangler": "4.144.0"
+    "wrangler": "4.173.1"
   },
   "type": "module",
   "overrides": {
@@ -56,6 +57,10 @@
     },
     "fast-uri": "3.1.9",
     "source-map-js": "1.2.2",
+    "cross-spawn": "7.1.1",
+    "fflate": "0.7.5",
+    "satori": "0.64.3",
+    "terser": "5.51.4",
     "fast-glob": "$fast-glob",
     "undici": "7.30.1",
     "zod": "4.6.6"

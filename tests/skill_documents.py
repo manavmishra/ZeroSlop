@@ -11,6 +11,8 @@ WORKFLOW_LINK = "[Detailed workflow](references/detailed-workflow.md)"
 
 
 def compose_required_skill(entry, workflow):
+    entry = entry.replace("\r\n", "\n")
+    workflow = workflow.replace("\r\n", "\n")
     if REQUIRED_READ not in entry or WORKFLOW_LINK not in entry:
         raise AssertionError("The entry must require reading the complete workflow")
     if not workflow.startswith("## Detailed workflow\n"):

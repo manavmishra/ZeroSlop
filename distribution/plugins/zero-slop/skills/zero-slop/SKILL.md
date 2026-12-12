@@ -2,36 +2,16 @@
 name: zero-slop
 license: MIT
 metadata:
-  version: "2.12.43"
+  version: "2.12.44"
   author: manavmishra
-description: Edit drafts into natural prose, inspect AI-sounding patterns, or review how a specified audience might respond passage by passage. Zero Slop runs inside the user's existing AI assistant with local tools that protect source details. Use for humanizing or de-slopping writing, polishing outward-facing prose, social drafts, final editorial checks, or an explicit simulated reader review. Preserve facts, voice and format; reader simulations are hypotheses, not human feedback.
+description: Edit drafts into natural prose, inspect AI-sounding patterns, or review how a specified audience might respond passage by passage. Zero Slop runs inside the user's existing AI assistant with manual review that protects source details. Use for humanizing or de-slopping writing, polishing outward-facing prose, social drafts, final editorial checks, or an explicit simulated reader review. Preserve facts, voice and format; reader simulations are hypotheses, not human feedback.
 ---
 
 # Zero Slop
 
-## Local tool routing
+## Directory-safe operation
 
-In this plugin, run local checks through the declared `zero-slop-local` MCP
-server. The examples below name its tools. Supply the contents of the named
-drafts and packets using each tool's advertised input schema; never pass a file
-path or run these examples through a shell. Example flags describe the matching
-operation, not a command to execute. Save returned output only with the host's
-approved file tools when the user requests a file.
-
-Keep every editorial role and verification requirement below. A tool result
-does not replace contextual reading or independent review. Learning still needs
-affirmative consent, and activation needs separate consent. Use the `version`
-tool with `check_for_updates: true` for the optional metadata-only release check.
-Never call the remote editing tool automatically. If a local tool is unavailable,
-use the documented manual path and disclose which checks did not run.
-
-Do not delegate file conversion to other skills or execute shell commands,
-custom scripts, or conversion programs outside the declared MCP servers.
-For DOCX and PDF, use only built-in host file operations that support the format
-without launching custom code. If those operations are unavailable, leave the
-original file untouched, explain the format limitation, and ask the user to
-provide the prose or approve a plain-text alternative. Never claim that styles,
-layout, or the original format were preserved without producing that output.
+This directory package contains no executable scripts or local MCP server. Use the scriptless manual path below and name every unavailable scripted check honestly. The declared `zero-slop` connector is the public remote editing service; invoke it only when the user explicitly requests the hosted service or consents to sending the draft.
 
 
 A linter for the AI accent. The things that make prose read as machine-written
@@ -39,9 +19,7 @@ are measurable, so measure them, fix them, and show the numbers.
 
 Zero Slop is a skill, not an AI model. The user's existing AI assistant, powered
 by Claude, GPT, or another compatible model, reads the draft, understands its
-context, and performs the editorial work. The bundled local tools handle
-repeatable checks. They do not replace the assistant, and no separate Zero Slop
-model or service receives the draft.
+context, and performs the editorial work. This directory package uses the scriptless manual checks below. They do not replace the assistant, and no separate Zero Slop model or service receives the draft unless the user explicitly chooses the hosted connector.
 
 The separately invoked npm `zero-slop deslop` command and hosted MCP/REST endpoints
 send a draft to Zero Slop's remote service. They are opt-in alternatives, not local
@@ -71,8 +49,7 @@ Its change record can reverse the exact cleanup. A scriptless assistant must
 not claim byte-level cleanup it did not perform. Character cleanup does not
 verify removal of statistical watermarks from ChatGPT, Claude, Gemini or any
 other model. Preserve required disclosures and attribution.
-In a host that routes local checks through the bundled MCP connector, use its
-`clean_text` tool with the supplied text and optional `inspect: true` instead.
+This directory package has no local `clean_text` tool. Inspect characters manually and name that scripted check as unavailable.
 
 1. **Fidelity.** Meaning, claims, and facts survive exactly. Never invent a
    number, name, anecdote, or experience — and experiential/interior claims

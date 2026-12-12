@@ -47,6 +47,10 @@ def _rendered_prose(markdown):
     return re.sub(r"[ \t]+$", "", value, flags=re.M)
 
 
+def _canonical_sha256(path):
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
 def evaluate_text(source, *, version):
     data = slopscore.load_patterns()
     rows = []
@@ -75,8 +79,8 @@ def evaluate_text(source, *, version):
         },
         "scorer": {
             "version": version,
-            "slopscore_sha256": hashlib.sha256((ROOT / "scripts" / "slopscore.py").read_bytes()).hexdigest(),
-            "patterns_sha256": hashlib.sha256((ROOT / "data" / "patterns.json").read_bytes()).hexdigest(),
+            "slopscore_sha256": _canonical_sha256(ROOT / "scripts" / "slopscore.py"),
+            "patterns_sha256": _canonical_sha256(ROOT / "data" / "patterns.json"),
             "generic_gate": gate,
         },
         "summary": {

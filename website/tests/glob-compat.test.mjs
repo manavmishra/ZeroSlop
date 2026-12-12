@@ -150,7 +150,7 @@ test("locked graph contains no vulnerable glob code and keeps the pinned tooling
     }
   }
   for (const [name, version] of [
-    ["@next/eslint-plugin-next", "16.2.6"], ["vinext", "1.0.0-beta.8"],
+    ["@next/eslint-plugin-next", "16.2.6"], ["vinext", "1.4.8"],
     ["vite-plugin-commonjs", "0.10.4"], ["vite-plugin-dynamic-import", "1.6.0"],
   ]) assert.equal(lock.packages[`node_modules/${name}`].version, version);
   assert.equal(lock.packages["compat/glob"].name, "@zero-slop/website-glob-compat");

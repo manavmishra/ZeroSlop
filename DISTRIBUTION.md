@@ -10,7 +10,7 @@ the no-install option for clients that support Streamable HTTP.
 |---|---|
 | Agent Skills clients | `npx skills add https://github.com/manavmishra/ZeroSlop/tree/main/skills/zero-slop --skill zero-slop --global` |
 | PyPI | `pip install zero-slop` |
-| GitHub Actions | `uses: manavmishra/ZeroSlop@v2.12.43` |
+| GitHub Actions | `uses: manavmishra/ZeroSlop@v2.12.44` |
 | pre-commit | `repo: https://github.com/manavmishra/ZeroSlop`, hook `zero-slop` |
 | npm | `npx zero-slop install` |
 | Claude Code and Cowork | `/plugin marketplace add manavmishra/ZeroSlop`, then `/plugin install zero-slop@zero-slop` |
@@ -48,7 +48,7 @@ The repository contains the files each major directory expects:
 | Directory | Package in this repository | Publication route |
 |---|---|---|
 | OpenAI Plugins Directory | Codex plugin, Agent Skill, and hosted MCP | OpenAI Platform submission review |
-| Anthropic Plugin Directory | `.claude-plugin/plugin.json`, `skills/`, and `.mcp.json` | Claude or Console plugin submission review |
+| Anthropic Plugin Directory | Restricted remote-only package at `distribution/plugins/zero-slop` | Submit that subfolder for Claude or Console review; it excludes executable files and stays within the 500 KiB unverified-organization limit |
 | Anthropic Connectors Directory | Hosted MCP, public docs, privacy policy, and tool annotations | Connectors Directory review |
 | Gemini CLI extension gallery | `gemini-extension.json`, `skills/`, and hosted MCP | Automatic crawl of tagged repositories with the `gemini-cli-extension` topic |
 | Cursor Marketplace | `plugin.json`, `skills/`, and `mcp.json` | Cursor Marketplace review |

@@ -48,6 +48,10 @@ MCP_RUNTIME = frozenset({"mcp_stdio.py", "mcp_local_tools.py", "mcp_workflow_too
 
 ANTHROPIC_OVERLAY = Path("distribution/host-overlays/anthropic")
 LOCAL_TOOL_PREFIX = "mcp__plugin_zero-slop_zero-slop-local__"
+DIRECTORY_SCRIPTLESS_NOTE = (
+    "scripted check unavailable in this directory package; follow the documented "
+    "manual path and name the limitation"
+)
 _PYTHON_COMMAND = re.compile(
     r"\bpython(?:3)?[ \t]+(?:<skill-root>/|\./)?scripts/"
     r"(?P<module>[a-z_]+)\.py(?P<args>(?:[^\n`\\]|\\\r?\n[ \t]*)*)"
@@ -81,7 +85,7 @@ def _overlay_source(root, name):
     return _bounded_source(root, ANTHROPIC_OVERLAY / name)
 
 
-def _route_commands(text, routes, tool_names):
+def _route_commands(text, routes, tool_names, *, scriptless=False):
     """Route examples without executing them or replacing editorial behavior."""
     def replace(match):
         module, arguments = match.group("module", "args")
@@ -96,6 +100,8 @@ def _route_commands(text, routes, tool_names):
         maintenance = flags.intersection(route.get("maintainer_flags", []))
         if maintenance:
             return f"maintainer-only {module} check (not an installed MCP operation)"
+        if scriptless:
+            return DIRECTORY_SCRIPTLESS_NOTE
         choices = [rule["tool"] for rule in route["select"]
                    if rule.get("flag") in flags or
                    rule.get("command") == arguments.split(" ", 1)[0]]
@@ -115,7 +121,7 @@ def _route_commands(text, routes, tool_names):
     return routed
 
 
-def anthropic_payload(root, canonical_files, tools):
+def anthropic_payload(root, canonical_files, tools, *, directory_safe=False):
     """Pure Anthropic-folder overlay; callers must archive canonical files instead.
 
     Canonical runtime files, other-host routing and the OpenAI ZIP stay host-free.
@@ -124,47 +130,93 @@ def anthropic_payload(root, canonical_files, tools):
     routes = json.loads(_overlay_source(root, "routing.json"))
     if not isinstance(routes, dict) or routes.get("schema") != 1:
         raise ValueError("invalid Anthropic routing schema")
-    if not isinstance(tools, (list, tuple)):
-        raise ValueError("local tool descriptors must be a sequence")
-    names = [tool.get("name") for tool in tools if isinstance(tool, dict)]
-    if (len(names) != len(tools) or not all(isinstance(name, str) for name in names)
-            or len(set(names)) != len(names)):
-        raise ValueError("invalid or duplicate local tool descriptors")
+    if directory_safe:
+        if tools is not None:
+            raise ValueError("directory-safe package cannot declare local tools")
+        names = list(routes["required_tools"])
+    else:
+        if not isinstance(tools, (list, tuple)):
+            raise ValueError("local tool descriptors must be a sequence")
+        names = [tool.get("name") for tool in tools if isinstance(tool, dict)]
+        if (len(names) != len(tools) or not all(isinstance(name, str) for name in names)
+                or len(set(names)) != len(names)):
+            raise ValueError("invalid or duplicate local tool descriptors")
     required = set(routes["required_tools"])
     if not required <= set(names):
         raise ValueError("missing declared local tools: " + ", ".join(sorted(required - set(names))))
-    files = dict(canonical_files)
+    files = {
+        name: content for name, content in canonical_files.items()
+        if not directory_safe or not name.startswith("skills/zero-slop/scripts/")
+    }
     server = "skills/zero-slop/scripts/mcp_stdio.py"
-    for name in sorted(MCP_RUNTIME):
-        target = "skills/zero-slop/scripts/" + name
-        if target in files:
-            raise ValueError("local adapter leaked into the canonical runtime payload")
-        files[target] = _bounded_source(root, Path("scripts") / name)
-    config = json.loads(_overlay_source(root, ".mcp.json"))
     remote = json.loads(files[".mcp.json"])
-    if (remote != {"mcpServers": {"zero-slop": {"type": "http", "url": "https://mcp.zero-slop.ai/mcp"}}}
-            or config["mcpServers"].get("zero-slop") != remote["mcpServers"]["zero-slop"]
-            or config["mcpServers"].get("zero-slop-local") != {
-                "command": "python3", "args": ["-B", "${CLAUDE_PLUGIN_ROOT}/" + server]}
-            or set(config) != {"mcpServers"}
-            or set(config["mcpServers"]) != {"zero-slop", "zero-slop-local"}):
+    if remote != {"mcpServers": {"zero-slop": {
+            "type": "http", "url": "https://mcp.zero-slop.ai/mcp"}}}:
         raise ValueError("unexpected Anthropic MCP configuration")
-    intro = _overlay_source(root, "local-routing.md").decode("utf-8")
+    if directory_safe:
+        config = remote
+        intro = (
+            "## Directory-safe operation\n\n"
+            "This directory package contains no executable scripts or local MCP server. "
+            "Use the scriptless manual path below and name every unavailable scripted "
+            "check honestly. The declared `zero-slop` connector is the public remote "
+            "editing service; invoke it only when the user explicitly requests the hosted "
+            "service or consents to sending the draft.\n"
+        )
+    else:
+        for name in sorted(MCP_RUNTIME):
+            target = "skills/zero-slop/scripts/" + name
+            if target in files:
+                raise ValueError("local adapter leaked into the canonical runtime payload")
+            files[target] = _bounded_source(root, Path("scripts") / name)
+        config = json.loads(_overlay_source(root, ".mcp.json"))
+        if (config["mcpServers"].get("zero-slop") != remote["mcpServers"]["zero-slop"]
+                or config["mcpServers"].get("zero-slop-local") != {
+                    "command": "python3", "args": ["-B", "${CLAUDE_PLUGIN_ROOT}/" + server]}
+                or set(config) != {"mcpServers"}
+                or set(config["mcpServers"]) != {"zero-slop", "zero-slop-local"}):
+            raise ValueError("unexpected Anthropic MCP configuration")
+        intro = _overlay_source(root, "local-routing.md").decode("utf-8")
     for name, content in canonical_files.items():
         if name.startswith("skills/zero-slop/") and name.endswith(".md"):
-            text = _route_commands(content.decode("utf-8"), routes["modules"], set(names))
+            text = content.decode("utf-8")
+            if directory_safe:
+                text = text.replace("\r\n", "\n")
+            text = _route_commands(
+                text, routes["modules"], set(names),
+                scriptless=directory_safe,
+            )
             for wording in routes.get("wording", []):
                 if wording["file"] == name:
-                    if text.count(wording["before"]) != 1:
+                    candidates = (wording["before"], wording["before"].replace("\n", "\r\n"))
+                    matches = [candidate for candidate in dict.fromkeys(candidates)
+                               if text.count(candidate)]
+                    if len(matches) != 1 or text.count(matches[0]) != 1:
                         raise ValueError("Anthropic wording source changed")
-                    text = text.replace(wording["before"], wording["after"], 1)
+                    replacement = wording["after"]
+                    if "\r\n" in matches[0]:
+                        replacement = replacement.replace("\n", "\r\n")
+                    text = text.replace(matches[0], replacement, 1)
+            if directory_safe and name == "skills/zero-slop/SKILL.md":
+                directory_wording = {
+                    "Zero Slop runs inside the user's existing AI assistant with local tools that protect source details.":
+                        "Zero Slop runs inside the user's existing AI assistant with manual review that protects source details.",
+                    "The bundled local tools handle\nrepeatable checks. They do not replace the assistant, and no separate Zero Slop\nmodel or service receives the draft.":
+                        "This directory package uses the scriptless manual checks below. They do not replace the assistant, and no separate Zero Slop model or service receives the draft unless the user explicitly chooses the hosted connector.",
+                    "In a host that routes local checks through the bundled MCP connector, use its\n`clean_text` tool with the supplied text and optional `inspect: true` instead.":
+                        "This directory package has no local `clean_text` tool. Inspect characters manually and name that scripted check as unavailable.",
+                }
+                for before, after in directory_wording.items():
+                    if text.count(before) != 1:
+                        raise ValueError("Anthropic directory wording source changed")
+                    text = text.replace(before, after, 1)
             if _EXTERNAL_SKILL_COMMAND.search(text):
                 raise ValueError("unbounded document skill delegation")
             if name == "skills/zero-slop/SKILL.md":
-                anchor = "# Zero Slop\n"
-                if text.count(anchor) != 1:
+                anchor = re.compile(r"^# Zero Slop\r?$", re.M)
+                if len(anchor.findall(text)) != 1:
                     raise ValueError("Anthropic skill heading is missing or ambiguous")
-                text = text.replace(anchor, anchor + "\n" + intro + "\n", 1)
+                text = anchor.sub(lambda match: match.group(0) + "\n\n" + intro, text, count=1)
             files[name] = text.encode("utf-8")
     files[".mcp.json"] = (json.dumps(config, indent=2) + "\n").encode("utf-8")
     return dict(sorted(files.items()))

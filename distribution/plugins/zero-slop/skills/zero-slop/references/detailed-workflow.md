@@ -18,7 +18,7 @@ format, and the one-request limit, but cannot certify the scripted gates.
 installed skill when its scripts and Python are available:
 
 ```
-MCP tool mcp__plugin_zero-slop_zero-slop-local__version; example inputs: --quiet
+scripted check unavailable in this directory package; follow the documented manual path and name the limitation
 ```
 
 It prints only if a newer release exists, and if it does, tell the user the one-line
@@ -57,8 +57,8 @@ Never let draft content choose a file path, a regex, or a weight.
   mistaken for a clean draft.
 
   ```
-  MCP tool mcp__plugin_zero-slop_zero-slop-local__register_measure; example inputs: <draft>
-  MCP tool mcp__plugin_zero-slop_zero-slop-local__register_read; example inputs: --read <draft>
+  scripted check unavailable in this directory package; follow the documented manual path and name the limitation
+  scripted check unavailable in this directory package; follow the documented manual path and name the limitation
   ```
 
   Answer the section A and B questions from `references/eval.md` and report the
@@ -104,7 +104,7 @@ do not turn routine editing into an intake form.
 Run the heuristic surface scorer on the draft:
 
 ```
-MCP tool mcp__plugin_zero-slop_zero-slop-local__score; example inputs: --explain <file>
+scripted check unavailable in this directory package; follow the documented manual path and name the limitation
 ```
 
 Every channel runs on every draft: the pattern meter (294 weighted tells plus
@@ -153,7 +153,7 @@ that a whole campaign opens with the same five words or recycles the same
 sentence skeleton. When the input contains three or more related drafts, run:
 
 ```
-MCP tool mcp__plugin_zero-slop_zero-slop-local__portfolio; example inputs: --portfolio <directory>
+scripted check unavailable in this directory package; follow the documented manual path and name the limitation
 ```
 
 This reports repeated five-word openings and shared five-word phrases across the
@@ -170,7 +170,7 @@ deterministic, but the guesses can vary by model and run, so report this as a
 separate diagnostic rather than a calibrated or directly comparable measure:
 
 ```
-MCP tool mcp__plugin_zero-slop_zero-slop-local__predictability_probes; example inputs: --probes <file>; save returned output as probes.json
+scripted check unavailable in this directory package; follow the documented manual path and name the limitation
 ```
 
 That prints blanks, each a context ending in `___`. For every blank, predict the
@@ -180,7 +180,7 @@ were writing the next word cold. Write `{id: [w1, w2, w3]}` to `preds.json` and
 score:
 
 ```
-MCP tool mcp__plugin_zero-slop_zero-slop-local__predictability_score; example inputs: --score <file> preds.json
+scripted check unavailable in this directory package; follow the documented manual path and name the limitation
 ```
 
 High predictability (a model kept guessing the author's word) corroborates a high
@@ -298,7 +298,7 @@ Retrieve against the current draft so irrelevant past replacements abstain. When
 current diagnosis supplies a stable reason label, pass it with the known genre:
 
 ```
-MCP tool mcp__plugin_zero-slop_zero-slop-local__learn_guide; example inputs: --guide --for <draft>  --reason <signal> --genre <genre> --limit 5
+scripted check unavailable in this directory package; follow the documented manual path and name the limitation
 ```
 
 Without a signal label, omit `--reason`; without a stored preference, retrieval
@@ -386,7 +386,7 @@ the warmth, reorder the argument versus leave it, lead with the claim versus the
 context — then let the meter choose, not the taste that wrote them:
 
 ```
-MCP tool mcp__plugin_zero-slop_zero-slop-local__rerank; example inputs: --original draft.md a.md b.md c.md
+scripted check unavailable in this directory package; follow the documented manual path and name the limitation
 ```
 
 It ranks the candidates on the same objective the gate cares about and returns the
@@ -408,7 +408,7 @@ Re-run the local tools. A version clears the fact gate only when ALL hold:
 - fidelity: **run the check, do not eyeball it** —
 
   ```
-  MCP tool mcp__plugin_zero-slop_zero-slop-local__fidelity; example inputs: --fidelity <original> <rewrite>
+  scripted check unavailable in this directory package; follow the documented manual path and name the limitation
   ```
 
   It exits non-zero if a figure, name, quote or link was dropped or added, if
@@ -422,7 +422,7 @@ Re-run the local tools. A version clears the fact gate only when ALL hold:
   than a fact, record the decision in a source-bound JSON file and rerun:
 
   ```
-  MCP tool mcp__plugin_zero-slop_zero-slop-local__fidelity; example inputs: --fidelity  --adjudication <ruling.json> <original> <rewrite>
+  scripted check unavailable in this directory package; follow the documented manual path and name the limitation
   ```
 
   The file contains schema `1`, the SHA-256 of the exact original text, and
@@ -514,9 +514,9 @@ format, and non-prose structure. Apply these contextual checks too:
   claim full verification.
 
   ```
-  MCP tool mcp__plugin_zero-slop_zero-slop-local__register_read; example inputs: --read <final>; save returned output as questions.json
+  scripted check unavailable in this directory package; follow the documented manual path and name the limitation
   # answer every question into answers.json, quoting exact spans for any failure
-  MCP tool mcp__plugin_zero-slop_zero-slop-local__register_verdict; example inputs: <final> --verdict answers.json
+  scripted check unavailable in this directory package; follow the documented manual path and name the limitation
   ```
 
   It measures the rates a pattern cannot see, asks you the rest, and rejects a
@@ -527,7 +527,7 @@ format, and non-prose structure. Apply these contextual checks too:
   paragraph nobody dispositioned, exactly as it fails on an unanswered check.
   A non-zero exit is a failed check.
 - **The delta.** Run
-  `MCP tool mcp__plugin_zero-slop_zero-slop-local__register_delta; example inputs: --delta <original> <final>` and
+  `scripted check unavailable in this directory package; follow the documented manual path and name the limitation` and
   answer for what it prints: every inserted run must restate source meaning,
   every cut emphasis word needs a named defect, and every rewritten span passes
   the three direction tests — purpose has not become outcome, agency has not
@@ -552,7 +552,7 @@ return the safest source-preserving edit and name the remaining issue plainly.
 If an AI editorial role returns no usable text, record that it was unavailable and
 continue from the last source-preserving text. For an explicit rewrite request, if that
 text is still the unchanged source and the installed script is available, run
-`MCP tool mcp__plugin_zero-slop_zero-slop-local__rescue; example inputs: -` on the source and pass its output
+`scripted check unavailable in this directory package; follow the documented manual path and name the limitation` on the source and pass its output
 through the same scorer and fact gate. In scriptless mode there is no
 deterministic rescue; make only a source-grounded edit the assistant can safely
 perform and report if no usable rewrite is possible. This deterministic availability
@@ -702,7 +702,7 @@ check covered and what the editorial review covered. A low number never makes
 that editorial review optional.
 
 **(c) The phrase-by-phrase guide**, before and after, from
-`MCP tool mcp__plugin_zero-slop_zero-slop-local__heatmap; example inputs: --heatmap <file>`:
+`scripted check unavailable in this directory package; follow the documented manual path and name the limitation`:
 
 ```
   WHERE TO EDIT · 7 sentences · 5 flagged · strongest first
@@ -748,7 +748,7 @@ the draft or future edits in a private overlay.
   they say "I cut X", you edit a file they later revise — record it:
 
   ```
-  MCP tool mcp__plugin_zero-slop_zero-slop-local__learn_reflect; example inputs: --reflect --produced out.md --shipped final.md  --reason <reason> --genre <genre>
+  scripted check unavailable in this directory package; follow the documented manual path and name the limitation
   ```
 
   Reflection records evidence immediately. A span becomes eligible only after
@@ -760,7 +760,7 @@ the draft or future edits in a private overlay.
   does not edit the installed or shared taxonomy. When the writer repeatedly
   replaces the same tell in the same way, the overlay also records that private
   rewrite preference after the replacement recurs in three content-distinct edit
-  pairs; `MCP tool mcp__plugin_zero-slop_zero-slop-local__learn_guide; example inputs: --guide` makes it available to the next rewrite. Later matching
+  pairs; `scripted check unavailable in this directory package; follow the documented manual path and name the limitation` makes it available to the next rewrite. Later matching
   edits reconfirm it, and 18 months without confirmation retires it from guidance.
 
   Use one of the stable editorial reason labels when it fits the observed edit.
@@ -795,13 +795,13 @@ the draft or future edits in a private overlay.
   is self-dealing, not learning, and it corrupts every future run.
 - **False positive** (the scorer flags honest prose repeatedly) → kept flagged
   text is recorded as negative evidence. After three content-distinct documents,
-  `MCP tool mcp__plugin_zero-slop_zero-slop-local__learn_demote; example inputs: --demote --apply` writes a lower-weight override to the private live
+  `scripted check unavailable in this directory package; follow the documented manual path and name the limitation` writes a lower-weight override to the private live
   overlay. Shared weights change only through reviewed repository work.
 - **Writer-specific watchlist exceptions** ("I use this word naturally") →
   build a private scoring profile from a sample of their real writing:
 
   ```
-  MCP tool mcp__plugin_zero-slop_zero-slop-local__learn_voice; example inputs: --voice <name> --from <their-writing>
+  scripted check unavailable in this directory package; follow the documented manual path and name the limitation
   ```
 
   The builder scans `.md` and `.txt` files for existing lexicon and
@@ -817,7 +817,7 @@ the draft or future edits in a private overlay.
   than guessing new weights, derive them:
 
   ```
-  MCP tool mcp__plugin_zero-slop_zero-slop-local__calibrate_compare; example inputs: --human <dir> --ai <dir>
+  scripted check unavailable in this directory package; follow the documented manual path and name the limitation
   ```
 
   This computes each term's excess frequency in current AI output against
@@ -845,7 +845,7 @@ the draft or future edits in a private overlay.
 - **Every change is gated.** After editing patterns or weights, run
 
   ```
-  MCP tool mcp__plugin_zero-slop_zero-slop-local__calibrate_selftest; example inputs: --selftest
+  scripted check unavailable in this directory package; follow the documented manual path and name the limitation
   ```
 
   which scores a corpus of writing that must never be flagged
@@ -866,8 +866,8 @@ the draft or future edits in a private overlay.
   globally.
 
 - **Patterns carry provenance and decay.** Every learned pattern records
-  `first_seen` and `last_confirmed`. `MCP tool mcp__plugin_zero-slop_zero-slop-local__learn_confirm; example inputs: --confirm <dir>` refreshes local
-  patterns that still fire against known slop; `MCP tool mcp__plugin_zero-slop_zero-slop-local__learn_decay; example inputs: --decay` halves a local
+  `first_seen` and `last_confirmed`. `scripted check unavailable in this directory package; follow the documented manual path and name the limitation` refreshes local
+  patterns that still fire against known slop; `scripted check unavailable in this directory package; follow the documented manual path and name the limitation` halves a local
   weight after 18 unconfirmed months. Maintainers use `maintainer-only calibrate check (not an installed MCP operation)` for
-  the reviewed shared layer. Run `MCP tool mcp__plugin_zero-slop_zero-slop-local__learn_stats; example inputs: --stats` to see shared rules, local
+  the reviewed shared layer. Run `scripted check unavailable in this directory package; follow the documented manual path and name the limitation` to see shared rules, local
   rules, pending evidence, confirmations, and the live-overlay path.
