@@ -161,8 +161,8 @@ def anthropic_payload(root, canonical_files, tools, *, directory_safe=False):
             "Use the scriptless manual path below and name every unavailable scripted "
             "check honestly. The declared `zero-slop` connector is the public remote "
             "editing service; invoke it only when the user explicitly requests the hosted "
-            "service or consents to sending the draft. This workflow does not configure "
-            "registries, install dependencies, or launch local executables.\n"
+            "service or consents to sending the draft. This package performs editorial "
+            "review only; it does not perform dependency setup or launch local executables.\n"
         )
     else:
         for name in sorted(MCP_RUNTIME):
