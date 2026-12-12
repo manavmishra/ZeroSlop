@@ -3,12 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "allowScripts": {
-    "esbuild@0.28.1": true,
+    "esbuild@0.28.2": true,
     "fsevents@2.3.3": true,
-    "workerd@1.20260926.1": true
+    "workerd@1.20261208.1": true
   },
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=22.19.0"
   },
   "scripts": {
     "deploy": "uv run pywrangler deploy",
@@ -16,7 +16,7 @@
     "dry-run": "uv run pywrangler deploy --dry-run"
   },
   "devDependencies": {
-    "wrangler": "4.144.0"
+    "wrangler": "4.173.1"
   },
   "overrides": {
     "sharp": "0.35.5",
