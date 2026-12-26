@@ -2634,6 +2634,21 @@ class DocsMatchReality(unittest.TestCase):
                     contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(module.main(["base"]), expected)
 
+    def test_gateway_audit_exception_requires_exact_pair_and_no_other_runtime_changes(self):
+        import check_release_version as module
+        paths = list(module.GATEWAY_AUDIT_PATCH)
+        blobs = [blob for pair in module.GATEWAY_AUDIT_PATCH.values() for blob in pair]
+        for changed, evidence, expected in (
+            (paths, blobs, True),
+            (paths, [*blobs[:-1], "different"], False),
+            (paths, ["different", *blobs[1:]], False),
+            (paths[:1], blobs, False),
+            (paths + ["mcp/gateway/src/model.ts"], blobs, False),
+        ):
+            with self.subTest(changed=changed, evidence=evidence), \
+                    mock.patch.object(module.subprocess, "check_output", side_effect=evidence):
+                self.assertEqual(module.matches_gateway_audit_patch("base", changed), expected)
+
     def test_tag_release_builds_and_attaches_assets_without_a_chained_workflow(self):
         """A workflow-created release cannot trigger another workflow when it
         uses GITHUB_TOKEN. The tag job must therefore attach its own assets."""

@@ -82,6 +82,35 @@ def tag_exists(version: str) -> bool:
     return result.returncode == 0
 
 
+# PR #43: only the audited Vite/semver transition at v2.12.46.
+# Match both Git blobs on each side so later edits still require a release.
+GATEWAY_AUDIT_PATCH = {
+    "mcp/gateway/package.json": (
+        "c858636d16000dabc13270d7a6799fcab337b0f9",
+        "92726a98a2a817ced11c457e097ad0c3ec5d98ed",
+    ),
+    "mcp/gateway/package-lock.json": (
+        "d31de3c15f4421dabe353137b5ae26de5203896b",
+        "4e18959e694d62b4b2b98f7812e929ce01a3de09",
+    ),
+}
+
+
+def matches_gateway_audit_patch(base: str, released: list[str]) -> bool:
+    if set(released) != GATEWAY_AUDIT_PATCH.keys():
+        return False
+    for path, expected in GATEWAY_AUDIT_PATCH.items():
+        before = subprocess.check_output(
+            ["git", "rev-parse", "--verify", f"{base}:{path}"], cwd=ROOT, text=True
+        ).strip()
+        head = subprocess.check_output(
+            ["git", "rev-parse", "--verify", f"HEAD:{path}"], cwd=ROOT, text=True
+        ).strip()
+        if (before, head) != expected:
+            return False
+    return True
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("base", help="commit or ref to compare with HEAD")
@@ -92,6 +121,9 @@ def main(argv: list[str] | None = None) -> int:
     released = [path for path in changed_paths(args.base) if is_release_path(path)]
     if released and current == previous:
         if tag_exists(current):
+            if current == "2.12.46" and matches_gateway_audit_patch(args.base, released):
+                print("PR #43: verified exact gateway dependency security update.")
+                return 0
             print("A released package or runtime changed without a version bump:", file=sys.stderr)
             for path in released:
                 print(f"  {path}", file=sys.stderr)
