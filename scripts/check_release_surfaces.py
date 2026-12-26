@@ -12,6 +12,7 @@ import gzip
 import hashlib
 import io
 import json
+import os
 import re
 import stat
 import sys
@@ -216,12 +217,24 @@ def _website_zip_url(html):
     return url
 
 
+class _NoReleaseMetadataRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, fp, code, msg, headers, newurl):
+        # Never forward the workflow token to a redirect target.
+        return None
+
+
 def fetch(url, *, binary=False):
-    req = urllib.request.Request(url, headers={"User-Agent": "zero-slop-release-check"})
+    headers = {"User-Agent": "zero-slop-release-check"}
+    open_url = urllib.request.urlopen
+    token = os.environ.get("GH_TOKEN")
+    if token and not binary and url == f"https://api.github.com/repos/{REPO}/releases/latest":
+        headers["Authorization"] = f"Bearer {token}"
+        open_url = urllib.request.build_opener(_NoReleaseMetadataRedirect()).open
+    req = urllib.request.Request(url, headers=headers)
     last_error = None
     for _attempt in range(3):
         try:
-            with urllib.request.urlopen(req, timeout=TIMEOUT) as response:
+            with open_url(req, timeout=TIMEOUT) as response:
                 limit = MAX_DOWNLOAD_BYTES if binary else MAX_METADATA_BYTES
                 body = response.read(limit + 1)
                 if len(body) > limit:

@@ -310,6 +310,54 @@ class PayloadParity(unittest.TestCase):
                 checked.assert_called_once_with(skip_website=True, skip_homebrew=True)
 
 
+class ReleaseMetadataAuthentication(unittest.TestCase):
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def read(self, _limit):
+            return b"{}"
+
+    def test_token_is_sent_only_to_exact_release_metadata_request(self):
+        authenticated = mock.Mock(return_value=self.Response())
+        opener = mock.Mock()
+        opener.open = authenticated
+        unauthenticated_requests = []
+
+        def urlopen(request, timeout):
+            unauthenticated_requests.append((request, timeout))
+            return self.Response()
+
+        with mock.patch.dict(CHECKER.os.environ, {"GH_TOKEN": "synthetic-token"}), \
+                mock.patch.object(CHECKER.urllib.request, "build_opener", return_value=opener) as built, \
+                mock.patch.object(CHECKER.urllib.request, "urlopen", side_effect=urlopen):
+            self.assertEqual(CHECKER.fetch(RELEASE), "{}")
+            self.assertEqual(CHECKER.fetch(ZIP, binary=True), b"{}")
+            self.assertEqual(CHECKER.fetch(NPM), "{}")
+            self.assertEqual(CHECKER.fetch(f"{RELEASE}?redirect=1"), "{}")
+
+        handler = built.call_args.args[0]
+        self.assertIsInstance(handler, CHECKER._NoReleaseMetadataRedirect)
+        request = authenticated.call_args.args[0]
+        self.assertEqual(request.full_url, RELEASE)
+        self.assertEqual(request.get_header("Authorization"), "Bearer synthetic-token")
+        self.assertEqual(len(unauthenticated_requests), 3)
+        for request, _timeout in unauthenticated_requests:
+            self.assertIsNone(request.get_header("Authorization"))
+
+    def test_authenticated_release_metadata_redirects_are_denied(self):
+        handler = CHECKER._NoReleaseMetadataRedirect()
+        request = CHECKER.urllib.request.Request(
+            RELEASE, headers={"Authorization": "Bearer synthetic-token"}
+        )
+        self.assertIsNone(handler.redirect_request(
+            request, None, 302, "Found", {}, "https://example.test/collect"
+        ))
+
+
 class ArchiveSafety(unittest.TestCase):
     def test_zip_paths_duplicates_and_links_are_rejected(self):
         for name in ("../SKILL.md", "/SKILL.md", "zero-slop/../SKILL.md", "a\\SKILL.md", "a//SKILL.md"):

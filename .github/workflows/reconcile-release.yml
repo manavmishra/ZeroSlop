@@ -31,6 +31,8 @@ jobs:
         run: python3 .github/scripts/reconcile_release.py
       - name: Verify every public version and downloadable runtime
         # No success-by-skipping: outages and unrepairable drift fail this run.
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: python3 scripts/check_release_surfaces.py --require-network --wait-seconds 300
       - name: Report incomplete synchronization
         if: failure()
