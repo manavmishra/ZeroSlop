@@ -97,7 +97,11 @@ GATEWAY_AUDIT_PATCH = {
 
 
 def matches_gateway_audit_patch(base: str, released: list[str]) -> bool:
-    if set(released) != GATEWAY_AUDIT_PATCH.keys():
+    # Branch pushes compare against the previous PR head. The pinned npm
+    # regeneration changed only the lockfile relative to that candidate.
+    lock = "mcp/gateway/package-lock.json"
+    regeneration = released == [lock] and base == "8e0e8ee3441ffc04a1767aa0d57e5b241a1c50b2"
+    if not regeneration and set(released) != GATEWAY_AUDIT_PATCH.keys():
         return False
     for path, expected in GATEWAY_AUDIT_PATCH.items():
         before = subprocess.check_output(
@@ -106,6 +110,9 @@ def matches_gateway_audit_patch(base: str, released: list[str]) -> bool:
         head = subprocess.check_output(
             ["git", "rev-parse", "--verify", f"HEAD:{path}"], cwd=ROOT, text=True
         ).strip()
+        if regeneration:
+            previous = "4e18959e694d62b4b2b98f7812e929ce01a3de09" if path == lock else expected[1]
+            expected = (previous, expected[1])
         if (before, head) != expected:
             return False
     return True
