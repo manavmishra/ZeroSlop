@@ -91,7 +91,7 @@ GATEWAY_AUDIT_PATCH = {
     ),
     "mcp/gateway/package-lock.json": (
         "d31de3c15f4421dabe353137b5ae26de5203896b",
-        "4e18959e694d62b4b2b98f7812e929ce01a3de09",
+        "b07083ec6d087f9d92e3cac872cd060311bd0894",
     ),
 }
 
