@@ -87,7 +87,7 @@ export async function handleRest(
   if (origin === null || forbiddenOrigin) return response;
   const headers = new Headers(response.headers);
   headers.set("access-control-allow-origin", origin);
-  headers.set("access-control-expose-headers", "Retry-After, X-Request-ID");
+  headers.set("access-control-expose-headers", "Retry-After, X-Request-ID, RateLimit-Policy");
   if (!headers.get("vary")?.split(/\s*,\s*/i).some((value) => value.toLowerCase() === "origin")) headers.append("vary", "Origin");
   return new Response(response.body, { status: response.status, headers });
 }

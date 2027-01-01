@@ -70,6 +70,8 @@ function jsonSchema(schema: z.ZodType, io: "input" | "output" = "output") {
 
 export function openApiDocument(version: string) {
   const problem = { "application/problem+json": { schema: { $ref: "#/components/schemas/Problem" } } };
+  const limits = { description: "The most model calls one client network can use per minute and per UTC day. One edit can use two; already-clear text and clean_text use none. Shared capacity can run out sooner.", schema: { type: "string" } };
+  const health = { "application/json": { schema: { $ref: "#/components/schemas/Health" } } };
   const requestId = { description: "A new opaque ID for this HTTP request, not a user identifier.", schema: { type: "string", format: "uuid" } };
   return {
     openapi: "3.1.2",
@@ -82,7 +84,7 @@ export function openApiDocument(version: string) {
     },
     externalDocs: { description: "Privacy policy", url: "https://zero-slop.ai/privacy/" },
     servers: [{ url: "https://mcp.zero-slop.ai" }],
-    tags: [{ name: "Writing", description: "One draft, the same checked result as MCP." }],
+    tags: [{ name: "Writing", description: "One draft, the same checked result as MCP." }, { name: "Service", description: "Service status." }],
     paths: {
       "/v1/deslop": {
         post: {
@@ -99,15 +101,28 @@ export function openApiDocument(version: string) {
             } },
           },
           responses: {
-            "200": { description: "A checked pipeline outcome. Inspect status before using text.", headers: { "X-Request-Id": requestId }, content: { "application/json": { schema: { $ref: "#/components/schemas/DeslopResult" } } } },
+            "200": { description: "A checked pipeline outcome. Inspect status before using text.", headers: { "X-Request-Id": requestId, "RateLimit-Policy": limits }, content: { "application/json": { schema: { $ref: "#/components/schemas/DeslopResult" } } } },
             "400": { description: "Invalid UTF-8, JSON, declared length, or draft fields. Error details never echo the draft.", content: problem },
             "403": { description: "The browser origin or requested preflight is not allowed.", content: problem },
             "405": { description: "Only POST is supported.", content: problem },
             "408": { description: "The request body did not arrive within 10 seconds.", content: problem },
             "413": { description: "The request body exceeds 128 KiB.", content: problem },
             "415": { description: "Send uncompressed application/json.", content: problem },
-            "429": { description: "Shared capacity or the free editing allowance is exhausted (capacity_limit or usage_limit). Wait before choosing to retry.", headers: { "Retry-After": { schema: { type: "integer", minimum: 1 }, description: "Minimum delay in seconds before retrying." } }, content: problem },
+            "429": { description: "Shared capacity or the free editing allowance is exhausted (capacity_limit or usage_limit). Wait before choosing to retry.", headers: { "RateLimit-Policy": limits, "Retry-After": { schema: { type: "integer", minimum: 1 }, description: "Minimum delay in seconds before retrying." } }, content: problem },
             "503": { description: "No safely scored result is available, or the editing allowance cannot be checked (budget_unavailable). No model call starts when the budget check fails.", content: problem },
+          },
+        },
+      },
+      "/health": {
+        get: {
+          operationId: "health",
+          tags: ["Service"],
+          summary: "Check the service",
+          description: "Reports whether the gateway and its scorer run the same release and editing is configured. It sends no draft, calls no model and uses no allowance. It does not predict whether an edit will find free capacity.",
+          security: [],
+          responses: {
+            "200": { description: "The service is ready.", content: health },
+            "503": { description: "The scorer is unreachable, its release differs, or editing is not configured.", content: health },
           },
         },
       },
@@ -116,6 +131,17 @@ export function openApiDocument(version: string) {
       DeslopInput: jsonSchema(deslopInputSchema, "input"),
       DeslopResult: jsonSchema(deslopOutputSchema),
       Problem: jsonSchema(problemSchema),
+      Health: {
+        type: "object",
+        required: ["ok", "service"],
+        properties: {
+          ok: { type: "boolean" },
+          service: { type: "string" },
+          version: { type: "string", description: "The release the gateway runs." },
+          scorer: { type: "object", properties: { ok: { type: "boolean" }, scorerVersion: { type: "string" } } },
+          editorConfigured: { type: "boolean" },
+        },
+      },
     } },
   };
 }

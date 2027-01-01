@@ -194,6 +194,15 @@ scoring and source checks add their own bounded work. A client timeout or cancel
 does not guarantee upstream work stopped. Do not retry automatically after an uncertain
 outcome. If a user chooses to retry a `429`, wait at least the `Retry-After` delay.
 
+Answers from `/v1/deslop` and `/mcp` carry a `RateLimit-Policy` header with the
+per-client ceilings for one minute and one UTC day, such as
+`"client-minute";q=2;w=60, "client-day";q=5;w=86400`. They count model calls: one
+edit can use two, while already-clear text and `clean_text` use none. The header
+does not show what remains, and shared capacity can run out sooner.
+
+`GET /health` reports whether the service is ready. It sends no draft and uses no
+allowance.
+
 The API does not store drafts or results for idempotency. Repeated POSTs are separate
 calls, may repeat work, and are not guaranteed to return identical text.
 

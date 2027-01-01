@@ -67,6 +67,21 @@ test("OpenAPI derives its complete input/output contract from runtime schemas", 
   assert.equal(deslopInputSchema.safeParse({ text: "draft", audience: "😀".repeat(201) }).success, false);
 });
 
+test("OpenAPI documents the public health check and the limit headers", () => {
+  const document = openApiDocument("2.10.0");
+  const health = document.paths["/health"].get;
+  assert.equal(health.operationId, "health");
+  assert.deepEqual(health.security, []);
+  for (const status of ["200", "503"] as const) {
+    assert.deepEqual(health.responses[status].content["application/json"].schema, { $ref: "#/components/schemas/Health" });
+  }
+  assert.equal(document.components.schemas.Health.properties.ok.type, "boolean");
+  assert.deepEqual(document.components.schemas.Health.required, ["ok", "service"], "a failed scorer read returns only these two");
+  for (const status of ["200", "429"] as const) {
+    assert.ok(document.paths["/v1/deslop"].post.responses[status].headers["RateLimit-Policy"], status);
+  }
+});
+
 test("all six MCP outcomes preserve all fields over REST, including unapproved outcomes", async () => {
   for (const status of deslopOutputSchema.shape.status.options) {
     const { env, keys } = environment();
@@ -228,7 +243,7 @@ test("only exact first-party browser origins receive CORS and preflight access",
     const response = await handleRest(new Request("https://mcp.zero-slop.ai/v1/deslop", { method: "OPTIONS", headers: { origin, "access-control-request-method": "POST", "access-control-request-headers": "content-type, x-zero-slop-openrouter-notice" } }), env, ctx, neverRun);
     assert.equal(response.status, 204); assert.equal(response.headers.get("access-control-allow-origin"), origin); assert.equal(response.headers.get("access-control-allow-methods"), "POST");
     assert.equal(response.headers.get("access-control-allow-headers")?.toLowerCase(), "content-type, x-zero-slop-openrouter-notice");
-    assert.equal(response.headers.get("access-control-allow-credentials"), null); assert.match(response.headers.get("access-control-expose-headers") ?? "", /Retry-After/);
+    assert.equal(response.headers.get("access-control-allow-credentials"), null); assert.match(response.headers.get("access-control-expose-headers") ?? "", /Retry-After, X-Request-ID, RateLimit-Policy/);
     assert.match(response.headers.get("vary") ?? "", /Access-Control-Request-Headers/);
     const failure = await handleRest(request({ text: " " }, { origin }), env, ctx, neverRun);
     assert.equal(failure.status, 400); assert.equal(failure.headers.get("access-control-allow-origin"), origin);
