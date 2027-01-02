@@ -67,6 +67,26 @@ function configuredLimit(value: string | undefined, fallback: number, maximum: n
   return limit;
 }
 
+type ClientLimitEnv = Pick<Env, "EDITOR_CLIENT_DAILY_CALLS" | "EDITOR_CLIENT_MINUTE_CALLS">;
+function clientLimits(env: ClientLimitEnv) {
+  return {
+    clientDaily: configuredLimit(env.EDITOR_CLIENT_DAILY_CALLS, 5, 20),
+    clientMinute: configuredLimit(env.EDITOR_CLIENT_MINUTE_CALLS, 2, 5),
+  };
+}
+
+// RateLimit-Policy states the configured ceilings, never what is left: the
+// remaining allowance is counted per model call and shared across services.
+// A bad setting drops the header here; the budget check itself fails closed.
+export function rateLimitPolicy(env: ClientLimitEnv): string | null {
+  try {
+    const { clientDaily, clientMinute } = clientLimits(env);
+    return `"client-minute";q=${clientMinute};w=60, "client-day";q=${clientDaily};w=86400`;
+  } catch {
+    return null;
+  }
+}
+
 async function matchesTestClient(env: Env, day: string, clientKey: string, now: number): Promise<boolean> {
   const configured = env.EDITOR_TEST_CLIENT_OVERRIDE;
   if (typeof configured !== "string" || configured.length > 80) return false;
@@ -110,8 +130,7 @@ export class EditorBudgetStore {
     const neurons = provider === "workers-ai" ? body.neurons as number : 0;
     const clientKey = body.clientKey;
     const daily = configuredLimit(this.env.EDITOR_DAILY_NEURONS, 8000, 8000);
-    const clientDaily = configuredLimit(this.env.EDITOR_CLIENT_DAILY_CALLS, 5, 20);
-    const clientMinute = configuredLimit(this.env.EDITOR_CLIENT_MINUTE_CALLS, 2, 5);
+    const { clientDaily, clientMinute } = clientLimits(this.env);
     // OpenRouter's free allowance is account-wide. Leave headroom for other
     // account activity; adding models or keys does not multiply this pool.
     const openRouterDaily = configuredLimit(this.env.EDITOR_OPENROUTER_DAILY_CALLS, 800, 1000);

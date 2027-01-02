@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -144,6 +145,36 @@ test("publishes a static server card for registry scanners", async () => {
   assert.equal(card.authentication.required, false);
   assert.equal(card.tools[0]?.name, "deslop");
   assert.equal(card.tools[0]?.inputSchema.properties.text.maxLength, 20_000);
+});
+
+test("the server card names, describes and locates the server before a client connects", async () => {
+  const card = await (await worker.fetch(
+    new Request("https://mcp.zero-slop.ai/.well-known/mcp/server-card.json"), healthEnv("2.9.1"), {} as ExecutionContext,
+  )).json() as Record<string, unknown> & { icons: Array<{ src: string; mimeType: string }>; description: string };
+  const registry = JSON.parse(readFileSync(new URL("../../../server.json", import.meta.url), "utf8"));
+  assert.equal(card.name, registry.name);
+  assert.equal(card.title, "Zero Slop");
+  assert.equal(card.version, "2.9.1");
+  assert.match(card.description, /Cloudflare Workers AI[\s\S]*OpenRouter/, "the card keeps the provider disclosure");
+  assert.equal(card.websiteUrl, registry.websiteUrl);
+  assert.deepEqual(card.remotes, registry.remotes);
+  assert.deepEqual(card.icons, [{ src: "https://zero-slop.ai/brand/zero-slop-app-icon-transparent-512.png", mimeType: "image/png", sizes: ["512x512"] }]);
+});
+
+test("MCP and REST answers state the configured per-client editing limits", async () => {
+  const env = { ...healthEnv("2.9.1"), EDITOR_CLIENT_DAILY_CALLS: "4", EDITOR_CLIENT_MINUTE_CALLS: "3" } as unknown as Env;
+  const ctx = { waitUntil() {} } as unknown as ExecutionContext;
+  const policy = '"client-minute";q=3;w=60, "client-day";q=4;w=86400';
+  const list = await worker.fetch(new Request("https://mcp.zero-slop.ai/mcp", {
+    method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+  }), env, ctx);
+  assert.equal(list.headers.get("ratelimit-policy"), policy);
+  const rest = await worker.fetch(new Request("https://mcp.zero-slop.ai/v1/deslop"), env, ctx);
+  assert.equal(rest.headers.get("ratelimit-policy"), policy);
+  for (const path of ["/health", "/openapi.json", "/"]) {
+    assert.equal((await worker.fetch(new Request(`https://mcp.zero-slop.ai${path}`), env, ctx)).headers.get("ratelimit-policy"), null, `${path} has no editing limit`);
+  }
 });
 
 test("rejects oversized MCP bodies before parsing or rate limiting", async () => {
