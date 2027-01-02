@@ -4,7 +4,7 @@
   "version": "2.12.47",
   "private_preferences": "excluded",
   "raw_sha256": {
-    "bench/corpus-registry.json": "ad2a08b57fc4074815ff8e7eaf4619a62b7b65b8ed60929582cca5493c725093",
+    "bench/corpus-registry.json": "17aca940f13296740c49f0466c50fb88226c769adcb2b50d11bd8f8ef83f165d",
     "bench/discrimination/corpus.json": "f495d6ed74841aebb89799875bc794b3e3baa681a5b7dfd8f35add065b0a3578",
     "bench/examples.json": "749362bae24888679eaac562bc4f6c84a0a7f8c3ae7fdfdc45af26cc932748ab",
     "bench/feature-ablation/check.py": "ff5673e857bff0e9030d55fc04fccce5e62ee316f7384588c34adb806eadf002",
@@ -84,5 +84,5 @@
     "field_accuracy": false
   },
   "limits": "Deterministic scorer replay on frozen bundled inputs and repository-canonical text bytes only. Output parity is not code equivalence, new labels, a timing measurement, full workflow validation, or human field accuracy. Historical records remain unchanged.",
-  "measured_at": "2027-01-02T13:58:00.337253+00:00"
+  "measured_at": "2027-01-02T14:06:01.592015+00:00"
 }
